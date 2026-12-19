@@ -1,0 +1,20 @@
+plugins {
+    id 'com.android.application' version '8.5.2' apply false
+}
+
+allprojects {
+    version = '1.0.0'
+    ext.gdxVersion = '1.12.1'
+    repositories {
+        mavenCentral()
+        google()
+    }
+}
+
+project(':core') {
+    apply plugin: 'java-library'
+}
+
+project(':android') {
+    apply plugin: 'com.android.application'
+}
