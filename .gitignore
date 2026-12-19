@@ -1,0 +1,11 @@
+.gradle/
+build/
+*/build/
+!gradle/wrapper/gradle-wrapper.jar
+assets/*
+!assets/.gitkeep
+android/libs/
+android/res/
+signing/*.keystore
+.idea/
+*.iml
