@@ -1,0 +1,99 @@
+apply plugin: 'com.android.application'
+
+android {
+    namespace 'com.moneytime.game'
+    compileSdk 34
+
+    defaultConfig {
+        applicationId 'com.moneytime.game'
+        minSdk 21
+        targetSdk 34
+        versionCode 1
+        versionName '1.0.0'
+    }
+
+    sourceSets {
+        main {
+            manifest.srcFile 'AndroidManifest.xml'
+            java.srcDirs = ['src']
+            res.srcDirs = ['res']
+            assets.srcDirs = ['../assets']
+            jniLibs.srcDirs = ['libs']
+            aidl.srcDirs = []
+            renderscript.srcDirs = []
+            resources.srcDirs = []
+        }
+    }
+
+    compileOptions {
+        sourceCompatibility JavaVersion.VERSION_17
+        targetCompatibility JavaVersion.VERSION_17
+    }
+
+    lint {
+        abortOnError false
+        checkReleaseBuilds false
+    }
+
+    def mtStoreFile = System.getenv('MT_STORE_FILE')
+    def mtStorePass = System.getenv('MT_STORE_PASS')
+    def mtKeyAlias  = System.getenv('MT_KEY_ALIAS')
+    def mtKeyPass   = System.getenv('MT_KEY_PASS')
+
+    signingConfigs {
+        if (mtStoreFile != null) {
+            release {
+                storeFile file(mtStoreFile)
+                storePassword mtStorePass
+                keyAlias mtKeyAlias
+                keyPassword mtKeyPass
+            }
+        }
+    }
+
+    buildTypes {
+        release {
+            minifyEnabled false
+            if (mtStoreFile != null) {
+                signingConfig signingConfigs.release
+            }
+        }
+    }
+}
+
+configurations { natives }
+
+dependencies {
+    implementation project(':core')
+    api "com.badlogicgames.gdx:gdx-backend-android:$gdxVersion"
+    natives "com.badlogicgames.gdx:gdx-platform:$gdxVersion:natives-armeabi-v7a"
+    natives "com.badlogicgames.gdx:gdx-platform:$gdxVersion:natives-arm64-v8a"
+    natives "com.badlogicgames.gdx:gdx-platform:$gdxVersion:natives-x86"
+    natives "com.badlogicgames.gdx:gdx-platform:$gdxVersion:natives-x86_64"
+}
+
+tasks.register('copyAndroidNatives') {
+    doFirst {
+        file("libs/armeabi-v7a/").mkdirs()
+        file("libs/arm64-v8a/").mkdirs()
+        file("libs/x86_64/").mkdirs()
+        file("libs/x86/").mkdirs()
+        configurations.getByName('natives').copy().files.each { jar ->
+            def outputDir = null
+            def jarName = jar.name
+            if (jarName.contains('natives-arm64-v8a')) outputDir = file('libs/arm64-v8a')
+            else if (jarName.contains('natives-armeabi-v7a')) outputDir = file('libs/armeabi-v7a')
+            else if (jarName.contains('natives-x86_64')) outputDir = file('libs/x86_64')
+            else if (jarName.contains('natives-x86')) outputDir = file('libs/x86')
+            if (outputDir != null) {
+                copy {
+                    from zipTree(jar)
+                    into outputDir
+                    include '*.so'
+                }
+            }
+        }
+    }
+}
+
+preBuild.dependsOn copyAndroidNatives
